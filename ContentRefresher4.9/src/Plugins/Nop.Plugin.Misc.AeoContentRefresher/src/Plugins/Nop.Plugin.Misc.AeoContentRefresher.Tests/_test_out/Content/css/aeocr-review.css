@@ -1,0 +1,193 @@
+/* ── AEO Content Refresher — Review (Suggestion Studio) ── */
+
+/* ── Layout ── */
+.aeocr-studio-layout {
+    min-height: 600px;
+}
+.aeocr-diff-col {
+    padding-right: .5rem;
+}
+.aeocr-flag-panel {
+    padding-left: .5rem;
+}
+
+/* ── Progress strip ── */
+.aeocr-progress-strip {
+    background: #343a40;
+    color: #f8f9fa;
+    font-size: .8rem;
+    padding: .4rem 1rem;
+    border-radius: 4px;
+    margin-bottom: .75rem;
+    z-index: 100;
+}
+
+/* ── View panes ── */
+.aeocr-view-pane { display: none; }
+.aeocr-view-pane.active { display: block; }
+
+.aeocr-diff-content {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    background: #fff;
+    padding: 1rem;
+    line-height: 1.7;
+    min-height: 300px;
+}
+
+.aeocr-side-header {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #6c757d;
+    border-bottom: 2px solid #dee2e6;
+    padding-bottom: .25rem;
+    margin-bottom: .5rem;
+}
+.aeocr-side-pane {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    background: #fff;
+    padding: .75rem;
+    min-height: 300px;
+    font-size: .875rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.aeocr-preview-label {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #6c757d;
+    margin-bottom: .5rem;
+}
+.aeocr-preview-pane {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    background: #fff;
+    padding: 1rem;
+    min-height: 300px;
+    font-size: .9rem;
+    line-height: 1.7;
+}
+
+/* ── Flag panel ── */
+.aeocr-panel-header {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    padding: .5rem .75rem;
+    font-size: .875rem;
+}
+.aeocr-flag-list {
+    border: 1px solid #dee2e6;
+    border-radius: 0 0 4px 4px;
+    overflow-y: auto;
+    max-height: calc(100vh - 220px);
+    min-height: 200px;
+}
+
+.aeocr-flag-card {
+    padding: .6rem .75rem;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background .15s;
+}
+.aeocr-flag-card:hover { background: #f0f4ff; }
+.aeocr-flag-card--active { background: #e8f0fe; border-left: 3px solid #4a90e2; }
+.aeocr-flag-card--accept { border-left: 3px solid #198754; }
+.aeocr-flag-card--reject { border-left: 3px solid #dc3545; opacity: .7; }
+.aeocr-flag-card--pending { border-left: 3px solid #dee2e6; }
+
+.aeocr-flag-phrase {
+    font-size: .78rem;
+    font-weight: 600;
+    color: #495057;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.aeocr-flag-suggestion {
+    font-size: .78rem;
+    color: #198754;
+    margin-top: 2px;
+    word-break: break-word;
+}
+.aeocr-flag-actions {
+    margin-top: .35rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem;
+}
+.aeocr-flag-score {
+    font-size: .7rem;
+    color: #6c757d;
+    margin-top: 3px;
+}
+
+/* ── Inline diff mark styles ── */
+mark.aeocr-edit {
+    background: #fff3cd;
+    padding: 0 2px;
+    border-radius: 2px;
+    position: relative;
+}
+mark.aeocr-edit .aeocr-del {
+    text-decoration: line-through;
+    color: #842029;
+}
+mark.aeocr-edit .aeocr-ins {
+    color: #0f5132;
+    font-weight: 600;
+    margin-left: 4px;
+}
+mark.aeocr-edit .aeocr-controls {
+    display: inline-flex;
+    gap: 2px;
+    margin-left: 6px;
+}
+mark.aeocr-edit .aeocr-controls button {
+    border: 1px solid #ccc;
+    background: #fff;
+    cursor: pointer;
+    padding: 0 5px;
+    font-size: 11px;
+    border-radius: 2px;
+    line-height: 1.4;
+}
+mark.aeocr-edit.aeocr-mark--accepted { background: #d1e7dd; }
+mark.aeocr-edit.aeocr-mark--rejected { background: transparent; }
+mark.aeocr-edit.aeocr-mark--rejected .aeocr-ins,
+mark.aeocr-edit.aeocr-mark--rejected .aeocr-controls { display: none; }
+mark.aeocr-edit.aeocr-mark--rejected .aeocr-del { text-decoration: none; color: inherit; }
+
+/* ── Variant overlay ── */
+.aeocr-variants-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 1060;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.aeocr-variants-box {
+    background: #fff;
+    border-radius: 8px;
+    padding: 1.5rem;
+    max-width: 480px;
+    width: 92%;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 30px rgba(0,0,0,.2);
+}
+.aeocr-variant-card {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: .5rem .75rem;
+}

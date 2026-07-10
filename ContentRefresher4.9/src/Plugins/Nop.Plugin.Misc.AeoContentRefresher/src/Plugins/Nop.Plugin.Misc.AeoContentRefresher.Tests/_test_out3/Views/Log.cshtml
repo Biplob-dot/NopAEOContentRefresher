@@ -1,0 +1,191 @@
+@model RefreshRunSearchModel
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Misc.AeoContentRefresher.Log");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-tokens.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-common.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-log.css");
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/common.js", excludeFromBundle: true);
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/log.js", excludeFromBundle: true);
+}
+
+@Html.AntiForgeryToken()
+
+<section class="content">
+<div class="container-fluid aeocr-root">
+<div class="aeocr-wrap">
+
+<div class="aeocr-page-head">
+    <div>
+        <h1 class="aeocr-page-title">Refresh History</h1>
+        <div class="aeocr-page-sub">AEO Content Refresher · audit trail of refresh runs</div>
+    </div>
+    <div>
+        <a asp-controller="AeoContentRefresherAdmin" asp-action="ExportCsv" class="aeocr-btn">
+            <i class="fas fa-download me-1"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<div class="aeocr-card mb-3">
+    <div class="aeocr-filter-bar">
+        <input type="hidden" id="StatusFilter" value="" />
+        <input type="hidden" id="ContentTypeFilter" value="" />
+
+        <span class="aeocr-filter-label">Status</span>
+        @foreach (var s in new[] {
+            ("All",             ""),
+            ("Awaiting Review", "AwaitingReview"),
+            ("Completed",       "Completed"),
+            ("Auto Applied",    "AutoApplied"),
+            ("Processing",      "Processing"),
+            ("Failed",          "Failed")
+        })
+        {
+            <button type="button"
+                    class="aeocr-chip @(s.Item2 == Model.StatusFilter ? "is-active" : "")"
+                    data-filter="status" data-value="@s.Item2">
+                @s.Item1
+            </button>
+        }
+
+        <span class="aeocr-filter-sep"></span>
+
+        <span class="aeocr-filter-label">Type</span>
+        @foreach (var ct in new[] {
+            ("All",     ""),
+            ("Blog",    "BlogPost"),
+            ("News",    "NewsItem"),
+            ("Topic",   "Topic"),
+            ("Product", "Product")
+        })
+        {
+            <button type="button"
+                    class="aeocr-chip @(ct.Item2 == Model.ContentTypeFilter ? "is-active" : "")"
+                    data-filter="type" data-value="@ct.Item2">
+                @ct.Item1
+            </button>
+        }
+
+        <div class="aeocr-filter-date-wrap">
+            <input type="date" id="DateFromUtc" class="form-control form-control-sm" title="From date" />
+            <span class="text-muted small">–</span>
+            <input type="date" id="DateToUtc" class="form-control form-control-sm" title="To date" />
+            <button type="button" id="search-runs" class="aeocr-btn aeocr-btn-primary aeocr-btn-sm" title="Search">
+                <i class="fas fa-search"></i>
+            </button>
+            <button type="button" id="aeocr-clear-filters" class="aeocr-btn aeocr-btn-sm" title="Clear all filters">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="p-0">
+        @await Html.PartialAsync("Table", new DataTablesModel
+        {
+            Name = "aeocr-runs-grid",
+            UrlRead = new DataUrl("ListRuns", "AeoContentRefresherAdmin", null),
+            Length = Model.PageSize,
+            LengthMenu = Model.AvailablePageSizes,
+            SearchButtonId = "search-runs",
+            Filters = new List<FilterParameter>
+            {
+                new(nameof(RefreshRunSearchModel.StatusFilter)),
+                new(nameof(RefreshRunSearchModel.ContentTypeFilter)),
+                new(nameof(RefreshRunSearchModel.DateFromUtc)),
+                new(nameof(RefreshRunSearchModel.DateToUtc))
+            },
+            ColumnCollection = new List<ColumnProperty>
+            {
+                new(nameof(RefreshRunModel.ContentType))
+                {
+                    Title = "Type",
+                    Width = "80",
+                    Render = new RenderCustom("renderAeocrType")
+                },
+                new(nameof(RefreshRunModel.Title))
+                {
+                    Title = "Content"
+                },
+                new(nameof(RefreshRunModel.Status))
+                {
+                    Title = "Status",
+                    Width = "120",
+                    Render = new RenderCustom("renderAeocrStatus")
+                },
+                new(nameof(RefreshRunModel.FlagsCount))
+                {
+                    Title = "Flags",
+                    Width = "55",
+                    Render = new RenderCustom("renderAeocrFlags")
+                },
+                new(nameof(RefreshRunModel.AcceptedCount))
+                {
+                    Title = "Accepted",
+                    Width = "70"
+                },
+                new(nameof(RefreshRunModel.EstimatedCostUsd))
+                {
+                    Title = "Cost",
+                    Width = "70",
+                    Render = new RenderCustom("renderAeocrCost")
+                },
+                new(nameof(RefreshRunModel.CreatedOn))
+                {
+                    Title = "Created",
+                    Width = "130"
+                },
+                new(nameof(RefreshRunModel.Id))
+                {
+                    Title = "",
+                    Width = "120",
+                    ClassName = NopColumnClassDefaults.Button,
+                    Render = new RenderCustom("renderAeocrActions")
+                }
+            }
+        })
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="aeocr-run-detail" style="width:400px">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="aeocr-detail-title">Run details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="aeocr-detail-body">
+        <div class="text-center text-muted py-5">Select a run to view details.</div>
+    </div>
+</div>
+
+<div class="modal fade" id="aeocr-revert-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content aeocr-card">
+            <div class="modal-header">
+                <h5 class="modal-title">Revert published changes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>This will restore the content to its state <strong>before</strong> run <span id="aeocr-revert-run-id"></span> was published.</p>
+                <p class="text-danger small mb-0">This cannot be undone from this interface. Proceed?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="aeocr-btn" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="aeocr-btn aeocr-btn-danger" id="aeocr-revert-confirm">
+                    <i class="fas fa-undo me-1"></i>Revert
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+</section>
+
+<script>
+window.AeoCrLogConfig = {
+    reviewBase: '@Url.Action("Review","AeoContentRefresherAdmin")',
+    getRunUrl:  '@Url.Action("GetRun","AeoContentRefresherAdmin")',
+    revertUrl:  '@Url.Action("RevertRun","AeoContentRefresherAdmin")'
+};
+</script>

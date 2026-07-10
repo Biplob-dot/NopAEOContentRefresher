@@ -1,0 +1,196 @@
+@model Nop.Plugin.Misc.AeoContentRefresher.Models.DashboardModel
+@using Nop.Services.Security
+@inject IPermissionService PermissionService
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Misc.AeoContentRefresher.Dashboard");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-tokens.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-common.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-dashboard.css");
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/common.js", excludeFromBundle: true);
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/dashboard.js", excludeFromBundle: true);
+    var canConfigure = await PermissionService.AuthorizeAsync(Nop.Plugin.Misc.AeoContentRefresher.AeoContentRefresherDefaults.Permissions.Configure);
+}
+
+@Html.AntiForgeryToken()
+
+<div class="aeocr-root">
+<div class="aeocr-wrap">
+
+<div class="aeocr-page-head">
+  <div>
+    <h1 class="aeocr-page-title">@T("Plugins.Misc.AeoContentRefresher.Dashboard.Title")</h1>
+    <div class="aeocr-page-sub" id="aeocr-page-sub">AEO Content Refresher · <span id="aeocr-monitored-count">—</span> items monitored</div>
+  </div>
+  <div class="aeocr-scanbar">
+    <div class="aeocr-scanmeta" id="aeocr-scanmeta">Loading scan status…</div>
+    <span class="aeocr-status-dot" id="aeocr-status-dot" title="Scan status"></span>
+    <a href="@Url.Action("Configure", "AeoContentRefresherAdmin")#scanner" class="aeocr-btn">&#9881; Scan settings</a>
+    <button type="button" id="aeocr-scan-btn" class="aeocr-btn aeocr-btn-primary">&#10227; Run scan now</button>
+  </div>
+</div>
+
+<div class="aeocr-kpi-grid" id="aeocr-kpi-grid">
+  <div class="aeocr-kpi aeocr-skeleton" id="kpi-health">
+    <div class="aeocr-kpi-label">@T("Plugins.Misc.AeoContentRefresher.Dashboard.Kpi.CatalogHealth")</div>
+    <div class="aeocr-kpi-val"><span id="kpi-health-val">—</span><small>/ 100</small></div>
+    <div class="aeocr-healthbar" id="kpi-health-bar"></div>
+    <div class="aeocr-kpi-meta"><span class="aeocr-trend-up" id="kpi-health-trend"></span></div>
+  </div>
+  <div class="aeocr-kpi aeocr-skeleton" id="kpi-attention">
+    <div class="aeocr-kpi-label">@T("Plugins.Misc.AeoContentRefresher.Dashboard.Kpi.NeedsAttention")</div>
+    <div class="aeocr-kpi-val" id="kpi-attention-val">—</div>
+    <div class="aeocr-kpi-meta" id="kpi-attention-pills"></div>
+  </div>
+  <div class="aeocr-kpi aeocr-skeleton" id="kpi-refreshed">
+    <div class="aeocr-kpi-label">@T("Plugins.Misc.AeoContentRefresher.Dashboard.Kpi.Refreshed30d")</div>
+    <div class="aeocr-kpi-val" id="kpi-refreshed-val">—</div>
+    <div class="aeocr-kpi-meta" id="kpi-refreshed-meta"></div>
+  </div>
+  <div class="aeocr-kpi aeocr-skeleton" id="kpi-spend">
+    <div class="aeocr-kpi-label">@T("Plugins.Misc.AeoContentRefresher.Dashboard.Kpi.EstSpend30d")</div>
+    <div class="aeocr-kpi-val" id="kpi-spend-val">—</div>
+    <div class="aeocr-kpi-meta" id="kpi-spend-meta"></div>
+  </div>
+</div>
+
+<div class="aeocr-info-banner d-none" id="aeocr-reconcile-banner"></div>
+
+<div class="aeocr-card">
+  <div class="aeocr-card-h">
+    <h3>@T("Plugins.Misc.AeoContentRefresher.Dashboard.PriorityMatrix") &nbsp;<span class="hint">@T("Plugins.Misc.AeoContentRefresher.Dashboard.PriorityMatrix.Hint")</span></h3>
+    <div class="aeocr-tabs" role="tablist" id="aeocr-matrix-tabs">
+      <button type="button" class="aeocr-tab is-active" role="tab" aria-selected="true" data-matrix-view="bubble">Bubble</button>
+      <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-matrix-view="type">By type</button>
+      <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-matrix-view="age">By age</button>
+    </div>
+  </div>
+  <div id="aeocr-matrix-bubble">
+    <div class="aeocr-matrix-wrap">
+      <div class="aeocr-m-ylabel">Monthly traffic →</div>
+      <div class="aeocr-m-plot" id="aeocr-matrix-plot">
+        <div class="aeocr-quad-label" style="left:8px;top:8px;">Low traffic · stale</div>
+        <div class="aeocr-quad-label aeocr-quad-label--danger" style="right:8px;top:8px;">&#9888; High traffic · stale</div>
+        <div class="aeocr-quad-label" style="left:8px;bottom:8px;">Low traffic · healthy</div>
+        <div class="aeocr-quad-label" style="right:8px;bottom:8px;">High traffic · healthy</div>
+        <div class="aeocr-m-tip" id="aeocr-matrix-tip"></div>
+      </div>
+      <div></div>
+      <div class="aeocr-m-xlabel">Staleness → (low health score = more stale)</div>
+    </div>
+    <div class="aeocr-legend">
+      <span><i style="background:var(--aeocr-red)"></i> Critical (&lt;40)</span>
+      <span><i style="background:var(--aeocr-amber)"></i> Watch (40–69)</span>
+      <span><i style="background:var(--aeocr-green)"></i> Healthy (70+)</span>
+      <span class="aeocr-legend-hint">Bubble size = traffic · hover for detail · click to filter list</span>
+    </div>
+  </div>
+  <div id="aeocr-matrix-alt" class="aeocr-matrix-bars d-none"></div>
+</div>
+
+<div class="aeocr-card">
+  <div class="aeocr-card-h">
+    <h3>@T("Plugins.Misc.AeoContentRefresher.Dashboard.StaleCandidates")</h3>
+    <span class="hint" id="aeocr-candidates-hint">—</span>
+  </div>
+  <div class="aeocr-filterbar" id="aeocr-filterbar">
+    <button type="button" class="aeocr-chip is-active" data-filter="type" data-value="all">All <span class="aeocr-chip-count" data-count="all">0</span></button>
+    <button type="button" class="aeocr-chip" data-filter="type" data-value="Product">Products <span class="aeocr-chip-count" data-count="Product">0</span></button>
+    <button type="button" class="aeocr-chip" data-filter="type" data-value="BlogPost">Guides <span class="aeocr-chip-count" data-count="BlogPost">0</span></button>
+    <button type="button" class="aeocr-chip" data-filter="type" data-value="NewsItem">News <span class="aeocr-chip-count" data-count="NewsItem">0</span></button>
+    <button type="button" class="aeocr-chip" data-filter="type" data-value="Topic">Topics <span class="aeocr-chip-count" data-count="Topic">0</span></button>
+    <span class="aeocr-fsep"></span>
+    <button type="button" class="aeocr-chip" data-filter="severity" data-value="critical">@T("Plugins.Misc.AeoContentRefresher.Dashboard.CriticalOnly")</button>
+    <button type="button" class="aeocr-chip" data-filter="severity" data-value="high-traffic">@T("Plugins.Misc.AeoContentRefresher.Dashboard.HighTraffic")</button>
+    <button type="button" class="aeocr-chip" data-filter="severity" data-value="never-reviewed">Never reviewed</button>
+    <span class="aeocr-fsep"></span>
+    <div class="aeocr-presets-menu">
+      <button type="button" class="aeocr-chip" id="aeocr-presets-toggle" style="border-style:dashed">+ @T("Plugins.Misc.AeoContentRefresher.Dashboard.SavedViews") &#9662;</button>
+      <div class="aeocr-presets-dropdown" id="aeocr-presets-dropdown"></div>
+    </div>
+  </div>
+  <div class="aeocr-bulkbar" id="aeocr-bulkbar" aria-live="polite">
+    <span class="aeocr-sel"><span id="aeocr-selcount">0</span> selected</span>
+    <button type="button" class="aeocr-act" id="bulk-refresh">&#10227; Refresh selected</button>
+    <button type="button" class="aeocr-act" id="bulk-snooze">&#9208; Snooze</button>
+    <button type="button" class="aeocr-act" id="bulk-reviewed">@T("Plugins.Misc.AeoContentRefresher.Dashboard.MarkReviewed")</button>
+    <button type="button" class="aeocr-act" id="bulk-dismiss">@T("Plugins.Misc.AeoContentRefresher.Dashboard.Dismiss")</button>
+    <span id="aeocr-bulk-progress" class="ms-2 small"></span>
+  </div>
+  <div class="aeocr-candidates-body">
+    <div class="aeocr-empty-state" id="aeocr-empty-candidates">
+      <p class="mb-3">Run a scan to populate stale candidates.</p>
+      <button type="button" id="aeocr-empty-scan-btn" class="aeocr-btn aeocr-btn-primary">&#10227; Run scan now</button>
+    </div>
+    <table class="aeocr-table d-none" id="aeocr-candidates-table">
+      <thead>
+        <tr>
+          <th scope="col" style="width:28px"><input type="checkbox" class="aeocr-cb" id="aeocr-check-all" aria-label="Select all"></th>
+          <th scope="col">Title</th>
+          <th scope="col" style="width:88px">Type</th>
+          <th scope="col" style="width:74px">Traffic</th>
+          <th scope="col" style="width:62px">Score</th>
+          <th scope="col">Why flagged</th>
+          <th scope="col" style="width:148px">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="aeocr-candidates-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="aeocr-card">
+  <div class="aeocr-card-h disclosure" id="aeocr-signals-disc">
+    <h3>&#9881; @T("Plugins.Misc.AeoContentRefresher.Dashboard.ScanSignals") &nbsp;<span class="hint">what counts as stale — toggle, weight &amp; threshold</span></h3>
+    <span class="hint" id="aeocr-signals-arrow">Product signals &#9662;</span>
+  </div>
+  <div class="aeocr-settings-grid" id="aeocr-signals-grid">
+    @await Html.PartialAsync("~/Plugins/Misc.AeoContentRefresher/Views/Shared/_ScanSignalsEditor.cshtml", null, new ViewDataDictionary(ViewData) { { "ReadOnly", !canConfigure } })
+  </div>
+</div>
+
+</div>
+</div>
+
+<div class="modal fade" id="aeocr-cost-modal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Confirm refresh cost</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Estimated cost for selected items:</p>
+        <p class="h4 text-center" id="aeocr-cost-estimate">…</p>
+        <p class="text-muted small" id="aeocr-cost-tokens"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="aeocr-cost-confirm">Proceed</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+    window.AeoCrDashboardConfig = {
+        scanUrl: '@Url.Action("Scan", "AeoContentRefresherAdmin")',
+        scanLastUrl: '@Url.Action("ScanLast", "AeoContentRefresherAdmin")',
+        statsUrl: '@Url.Action("GetFreshnessStats", "AeoContentRefresherAdmin")',
+        matrixUrl: '@Url.Action("GetPriorityMatrix", "AeoContentRefresherAdmin")',
+        scanSignalsUrl: '@Url.Action("GetScanSignals", "AeoContentRefresherAdmin")',
+        saveScanSignalsUrl: '@Url.Action("SaveScanSignals", "AeoContentRefresherAdmin")',
+        markReviewedUrl: '@Url.Action("MarkReviewed", "AeoContentRefresherAdmin")',
+        dismissUrl: '@Url.Action("DismissCandidate", "AeoContentRefresherAdmin")',
+        refreshUrl: '@Url.Action("Refresh", "AeoContentRefresherAdmin")',
+        estimateCostUrl: '@Url.Action("EstimateCost", "AeoContentRefresherAdmin")',
+        savePresetUrl: '@Url.Action("SavePreset", "AeoContentRefresherAdmin")',
+        loadPresetsUrl: '@Url.Action("LoadPresets", "AeoContentRefresherAdmin")',
+        deletePresetUrl: '@Url.Action("DeletePreset", "AeoContentRefresherAdmin")',
+        snoozeUrl: '@Url.Action("Snooze", "AeoContentRefresherAdmin")',
+        reviewUrlBase: '@Url.Action("Review", "AeoContentRefresherAdmin")',
+        pendingRunsUrl: '@Url.Action("GetPendingRuns", "AeoContentRefresherAdmin")',
+        configureUrl: '@Url.Action("Configure", "AeoContentRefresherAdmin")',
+        canConfigure: @(canConfigure.ToString().ToLowerInvariant())
+    };
+</script>

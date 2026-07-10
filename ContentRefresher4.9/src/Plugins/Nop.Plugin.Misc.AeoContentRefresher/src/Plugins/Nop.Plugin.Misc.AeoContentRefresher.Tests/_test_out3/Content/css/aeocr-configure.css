@@ -1,0 +1,108 @@
+/* ── AEO Content Refresher — Configure page (v4) ── */
+
+.aeocr-config-tabs {
+  flex-wrap: wrap;
+}
+
+.aeocr-config-tabs .aeocr-tab i {
+  margin-right: 4px;
+  opacity: 0.75;
+}
+
+.aeocr-config-tab-content {
+  border: 1px solid var(--aeocr-border);
+  border-radius: var(--aeocr-radius);
+  background: var(--aeocr-surface);
+  margin-top: 0;
+}
+
+.aeocr-config-tab-content .form-group label,
+.aeocr-config-tab-content .col-form-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--aeocr-ink-2);
+}
+
+.aeocr-config-tab-content .form-control,
+.aeocr-config-tab-content .form-select {
+  border-color: var(--aeocr-border-strong);
+}
+
+.aeocr-config-tab-content h6 {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--aeocr-ink-3);
+}
+
+.aeocr-api-key-input {
+  font-family: var(--aeocr-mono, monospace);
+  letter-spacing: 0.05em;
+}
+
+.aeocr-test-result-box {
+  font-family: var(--aeocr-mono, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.aeocr-prompt-nav .nav-link {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.aeocr-prompt-editor {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aeocr-prompt-preview-panel {
+  border: 1px solid var(--aeocr-border);
+  border-radius: var(--aeocr-radius-sm);
+  background: var(--aeocr-canvas);
+}
+
+.aeocr-prompt-preview-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--aeocr-ink-3);
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--aeocr-border);
+}
+
+.aeocr-prompt-preview-pre {
+  font-size: 12px;
+  padding: 12px;
+  margin: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--aeocr-ink);
+}
+
+.aeocr-root .aeocr-card.aeocr-test-panel {
+  border: 1px solid var(--aeocr-border);
+}
+
+.aeocr-test-skeleton {
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.aeocr-test-skeleton .aeocr-skeleton-line {
+  height: 10px;
+  background: var(--aeocr-canvas);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  animation: aeocr-pulse 1.2s ease-in-out infinite;
+}
+@keyframes aeocr-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}

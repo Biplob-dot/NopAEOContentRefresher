@@ -1,0 +1,49 @@
+/* ── AEO Content Refresher — Review (v4 tokens) ── */
+
+.aeocr-root .aeocr-diff-col { padding-right: 8px; }
+.aeocr-root .aeocr-flag-panel { padding-left: 8px; }
+
+.aeocr-root mark.aeocr-edit {
+  background: #fff3cd;
+  padding: 0 2px;
+  border-radius: 3px;
+  outline: none;
+}
+.aeocr-root mark.aeocr-edit:focus-visible {
+  outline: 2px solid var(--aeocr-brand, #4f46e5);
+  outline-offset: 2px;
+}
+
+.aeocr-root .aeocr-diff-content {
+  border: 1px solid var(--aeocr-border);
+  border-radius: var(--aeocr-radius-sm);
+  background: var(--aeocr-surface);
+  padding: 16px;
+  line-height: 1.7;
+  min-height: 300px;
+}
+
+.aeocr-root .aeocr-flag-item.aeocr-card {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--aeocr-border);
+  cursor: pointer;
+}
+.aeocr-root .aeocr-flag-item.active {
+  border-color: var(--aeocr-brand);
+  box-shadow: 0 0 0 1px var(--aeocr-brand);
+}
+.aeocr-root .aeocr-flag-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.aeocr-root .aeocr-variants-box {
+  background: var(--aeocr-surface);
+  border: 1px solid var(--aeocr-border);
+  border-radius: var(--aeocr-radius);
+  box-shadow: var(--aeocr-shadow-md);
+}

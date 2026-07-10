@@ -1,0 +1,540 @@
+@model ConfigurationModel
+
+@{
+    Layout = "_ConfigurePlugin";
+    NopHtml.SetActiveMenuItemSystemName("Misc.AeoContentRefresher");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-tokens.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-common.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-configure.css");
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/common.js", excludeFromBundle: true);
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/configure.js", excludeFromBundle: true);
+}
+
+<form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/AeoContentRefresher/Configure")" id="aeocr-configure-form">
+
+<div class="aeocr-root">
+<div class="aeocr-wrap">
+
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    @* ── Tab Nav (v4 aeocr-tabs) ── *@
+    <div class="aeocr-tabs aeocr-config-tabs mb-3" id="aeocr-config-nav" role="tablist">
+        <button type="button" class="aeocr-tab is-active" role="tab" aria-selected="true" data-target="#tab-llm">
+            <i class="fas fa-robot"></i> LLM
+        </button>
+        <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-target="#scanner">
+            <i class="fas fa-search"></i> Scanner
+        </button>
+        <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-target="#tab-brandvoice">
+            <i class="fas fa-bullhorn"></i> Brand Voice
+        </button>
+        <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-target="#tab-prompts">
+            <i class="fas fa-file-alt"></i> Prompts
+        </button>
+        <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-target="#tab-publishing">
+            <i class="fas fa-cloud-upload-alt"></i> Publishing
+        </button>
+        <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-target="#tab-schedule">
+            <i class="fas fa-clock"></i> Schedule
+        </button>
+        <button type="button" class="aeocr-tab" role="tab" aria-selected="false" data-target="#tab-limits">
+            <i class="fas fa-shield-alt"></i> Limits &amp; Safety
+        </button>
+    </div>
+
+    <div class="tab-content aeocr-config-tab-content card card-default border-top-0 rounded-top-0">
+
+        @* ── Tab 1: LLM ── *@
+        <div class="tab-pane fade show active p-4" id="tab-llm" role="tabpanel">
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Provider" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="Provider" asp-items="Model.AvailableProviders" id="aeocr-provider" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="LlmModel" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="LlmModel" asp-items="Model.AvailableModels" id="aeocr-llm-model" />
+                    <span class="form-text text-muted">@T("Plugins.Misc.AeoContentRefresher.Fields.Model.Hint")</span>
+                </div>
+            </div>
+
+            <hr />
+            <h6 class="mb-3">API Keys <small class="text-muted">(stored encrypted, never logged)</small></h6>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ApiKeyOpenAi" />
+                </div>
+                <div class="col-md-9">
+                    <input asp-for="ApiKeyOpenAi" type="password" autocomplete="new-password" class="form-control aeocr-api-key-input" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ApiKeyAnthropic" />
+                </div>
+                <div class="col-md-9">
+                    <input asp-for="ApiKeyAnthropic" type="password" autocomplete="new-password" class="form-control aeocr-api-key-input" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ApiKeyPerplexity" />
+                </div>
+                <div class="col-md-9">
+                    <input asp-for="ApiKeyPerplexity" type="password" autocomplete="new-password" class="form-control aeocr-api-key-input" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ApiKeyGroq" />
+                </div>
+                <div class="col-md-9">
+                    <input asp-for="ApiKeyGroq" type="password" autocomplete="new-password" class="form-control aeocr-api-key-input" />
+                </div>
+            </div>
+
+            <hr />
+            <h6 class="mb-3">Cost Estimator Rates</h6>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="CostPer1kInputTokens" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input asp-for="CostPer1kInputTokens" type="number" step="0.0001" min="0" class="form-control" />
+                    </div>
+                    <span class="form-text text-muted">USD per 1,000 input tokens</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="CostPer1kOutputTokens" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input asp-for="CostPer1kOutputTokens" type="number" step="0.0001" min="0" class="form-control" />
+                    </div>
+                    <span class="form-text text-muted">USD per 1,000 output tokens</span>
+                </div>
+            </div>
+
+            <div class="aeocr-card aeocr-test-panel mt-3">
+                <div class="aeocr-card-h">
+                    <h3 class="aeocr-card-title">Test prompt</h3>
+                </div>
+                <div class="p-3 pt-0">
+                    <button type="button" id="aeocr-test-prompt-btn" class="aeocr-btn">
+                        <i class="fas fa-flask"></i> Test prompt with current model
+                    </button>
+                    <div id="aeocr-test-prompt-result" class="mt-3 d-none">
+                        <div id="aeocr-test-skeleton" class="aeocr-skeleton aeocr-test-skeleton d-none">
+                            <div class="aeocr-skeleton-line"></div>
+                            <div class="aeocr-skeleton-line" style="width:85%"></div>
+                            <div class="aeocr-skeleton-line" style="width:70%"></div>
+                        </div>
+                        <div class="aeocr-card aeocr-card--flat aeocr-test-result-box small"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        @* ── Tab 2: Scanner ── *@
+        <div class="tab-pane fade p-4" id="scanner" role="tabpanel">
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="OlderThanDays" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <nop-editor asp-for="OlderThanDays" />
+                        <span class="input-group-text">days</span>
+                    </div>
+                    <span class="form-text text-muted">Content older than this will be considered stale.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="DefaultMode" />
+                </div>
+                <div class="col-md-4">
+                    <nop-select asp-for="DefaultMode" asp-items="Model.AvailableModes" />
+                </div>
+            </div>
+
+            <nop-editor asp-for="ScanAllLanguages" />
+
+            <hr />
+            <h6 class="mb-2">Content types</h6>
+            <nop-editor asp-for="EnableBlogPosts" />
+            <nop-editor asp-for="EnableNewsItems" />
+            <nop-editor asp-for="EnableTopics" />
+            <nop-editor asp-for="EnableProducts" />
+
+            <hr />
+            <h6 class="mb-2">Scanner categories</h6>
+            <nop-editor asp-for="EnablePastYear" />
+            <nop-editor asp-for="EnableExplicitDate" />
+            <nop-editor asp-for="EnableRelativeTime" />
+            <nop-editor asp-for="EnableFuture" />
+            <nop-editor asp-for="EnableNovelty" />
+            <nop-editor asp-for="EnableQuarterSeason" />
+            <nop-editor asp-for="EnableEvents" />
+            <nop-editor asp-for="EnableStatPhrases" />
+
+            <hr />
+
+            <div class="form-group row mt-2">
+                <div class="col-md-3">
+                    <nop-label asp-for="EventKeywords" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="EventKeywords" class="form-control" rows="3" placeholder="e.g. Black Friday, Summer Sale"></textarea>
+                    <span class="form-text text-muted">Comma- or newline-separated keywords treated as event mentions.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="CustomKeywords" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="CustomKeywords" class="form-control" rows="3" placeholder="e.g. current, now, today"></textarea>
+                    <span class="form-text text-muted">Additional phrases to flag, separated by commas or newlines.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ExcludedEntityIds" />
+                </div>
+                <div class="col-md-9">
+                    <input asp-for="ExcludedEntityIds" class="form-control" placeholder="e.g. 1,2,3" />
+                    <span class="form-text text-muted">Comma-separated entity IDs to exclude from scanning.</span>
+                </div>
+            </div>
+
+            <hr />
+            <div class="aeocr-sig-cat">Scan signals</div>
+            @await Html.PartialAsync("~/Plugins/Misc.AeoContentRefresher/Views/Shared/_ScanSignalsEditor.cshtml", null, new ViewDataDictionary(ViewData) { { "ReadOnly", false } })
+
+        </div>
+
+        @* ── Tab 3: Brand Voice ── *@
+        <div class="tab-pane fade p-4" id="tab-brandvoice" role="tabpanel">
+
+            <p class="text-muted small mb-3">
+                Brand voice settings are injected into every prompt. They guide the LLM to produce copy that matches your brand's personality and terminology.
+            </p>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="BrandVoicePersona" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="BrandVoicePersona" class="form-control" rows="4"
+                              placeholder="e.g. You are a helpful, knowledgeable assistant writing for a premium outdoor gear brand. Your tone is authoritative but approachable."></textarea>
+                    <span class="form-text text-muted">Persona instruction prepended to every system prompt.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="BrandKeywords" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="BrandKeywords" class="form-control" rows="2"
+                              placeholder="e.g. TrekPro, UltraLight Series, ArcticShield"></textarea>
+                    <span class="form-text text-muted">Product names and brand terms to preserve in suggestions (comma-separated).</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AlwaysSayPhrases" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="AlwaysSayPhrases" class="form-control" rows="2"
+                              placeholder="e.g. free shipping, lifetime warranty"></textarea>
+                    <span class="form-text text-muted">Phrases the LLM should include when relevant (comma-separated).</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="NeverSayPhrases" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="NeverSayPhrases" class="form-control" rows="2"
+                              placeholder="e.g. cheap, discount, bargain"></textarea>
+                    <span class="form-text text-muted">Phrases the LLM must not use (comma-separated).</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ForbiddenWords" />
+                </div>
+                <div class="col-md-9">
+                    <textarea asp-for="ForbiddenWords" class="form-control" rows="2"
+                              placeholder="e.g. guarantee, promise, forever"></textarea>
+                    <span class="form-text text-muted">Legally or brand-sensitive words that must never appear (comma-separated).</span>
+                </div>
+            </div>
+
+            <hr />
+            <h6 class="mb-3">Defaults for new runs</h6>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="DefaultTone" />
+                </div>
+                <div class="col-md-4">
+                    <nop-select asp-for="DefaultTone" asp-items="Model.AvailableTones" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="DefaultStyle" />
+                </div>
+                <div class="col-md-4">
+                    <nop-select asp-for="DefaultStyle" asp-items="Model.AvailableStyles" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="DefaultReadingLevel" />
+                </div>
+                <div class="col-md-4">
+                    <nop-select asp-for="DefaultReadingLevel" asp-items="Model.AvailableReadingLevels" />
+                </div>
+            </div>
+
+        </div>
+
+        @* ── Tab 4: Prompts ── *@
+        <div class="tab-pane fade p-4" id="tab-prompts" role="tabpanel">
+
+            <p class="text-muted small mb-3">
+                Custom prompt templates override the built-in defaults. Use <code>{flags}</code>, <code>{title}</code>, <code>{original_date}</code>, <code>{tone}</code>, <code>{style}</code> as placeholders. Leave blank to use the built-in default.
+            </p>
+
+            @* Prompt editor sub-tabs *@
+            <ul class="nav nav-pills aeocr-prompt-nav mb-3" id="aeocr-prompt-nav" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-toggle="pill" href="#prompt-blog">Blog Post</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="pill" href="#prompt-news">News Item</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="pill" href="#prompt-topic">Topic Page</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="pill" href="#prompt-product">Product</a>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="prompt-blog">
+                    <div class="form-group">
+                        <nop-label asp-for="BlogPromptTemplate" />
+                        <textarea asp-for="BlogPromptTemplate" class="form-control aeocr-prompt-editor" rows="10"
+                                  placeholder="Leave blank to use built-in default."></textarea>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="prompt-news">
+                    <div class="form-group">
+                        <nop-label asp-for="NewsPromptTemplate" />
+                        <textarea asp-for="NewsPromptTemplate" class="form-control aeocr-prompt-editor" rows="10"
+                                  placeholder="Leave blank to use built-in default."></textarea>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="prompt-topic">
+                    <div class="form-group">
+                        <nop-label asp-for="TopicPromptTemplate" />
+                        <textarea asp-for="TopicPromptTemplate" class="form-control aeocr-prompt-editor" rows="10"
+                                  placeholder="Leave blank to use built-in default."></textarea>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="prompt-product">
+                    <div class="form-group">
+                        <nop-label asp-for="ProductPromptTemplate" />
+                        <textarea asp-for="ProductPromptTemplate" class="form-control aeocr-prompt-editor" rows="10"
+                                  placeholder="Leave blank to use built-in default."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3 aeocr-prompt-preview-panel d-none" id="aeocr-prompt-preview-panel">
+                <div class="aeocr-prompt-preview-label">Composed prompt preview</div>
+                <pre id="aeocr-prompt-preview-text" class="aeocr-prompt-preview-pre"></pre>
+            </div>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="aeocr-preview-prompt-btn">
+                <i class="fas fa-eye"></i> Preview composed prompt
+            </button>
+
+        </div>
+
+        @* ── Tab 5: Publishing ── *@
+        <div class="tab-pane fade p-4" id="tab-publishing" role="tabpanel">
+
+            <nop-editor asp-for="UpdateContentDate" />
+            <nop-editor asp-for="AddUpdatedNote" />
+
+            <div class="form-group row mt-3">
+                <div class="col-md-3">
+                    <nop-label asp-for="AuditRetentionDays" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <nop-editor asp-for="AuditRetentionDays" />
+                        <span class="input-group-text">days</span>
+                    </div>
+                    <span class="form-text text-muted">Runs and flags older than this are purged automatically (0 = keep forever).</span>
+                </div>
+            </div>
+
+        </div>
+
+        @* ── Tab 6: Schedule ── *@
+        <div class="tab-pane fade p-4" id="tab-schedule" role="tabpanel">
+
+            <nop-editor asp-for="ScheduleTaskEnabled" />
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ScheduleIntervalSeconds" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <nop-editor asp-for="ScheduleIntervalSeconds" />
+                        <span class="input-group-text">seconds</span>
+                    </div>
+                    <span class="form-text text-muted">86400 = daily, 604800 = weekly.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ScheduleContentTypes" />
+                </div>
+                <div class="col-md-9">
+                    <input asp-for="ScheduleContentTypes" class="form-control" placeholder="e.g. BlogPost,NewsItem" />
+                    <span class="form-text text-muted">Comma-separated: BlogPost, NewsItem, Topic, Product.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ScheduleMode" />
+                </div>
+                <div class="col-md-4">
+                    <nop-select asp-for="ScheduleMode" asp-items="Model.AvailableModes" />
+                </div>
+            </div>
+
+            <nop-editor asp-for="SkipIfBudgetInsufficient" />
+
+        </div>
+
+        @* ── Tab 7: Limits & Safety ── *@
+        <div class="tab-pane fade p-4" id="tab-limits" role="tabpanel">
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="MaxItemsPerRun" />
+                </div>
+                <div class="col-md-4">
+                    <nop-editor asp-for="MaxItemsPerRun" />
+                    <span class="form-text text-muted">Max content items processed per run.</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="WordCountDeltaCapPct" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <nop-editor asp-for="WordCountDeltaCapPct" />
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <span class="form-text text-muted">Suggestions that change word count by more than this trigger an LLM re-prompt.</span>
+                </div>
+            </div>
+
+            <hr />
+            <h6 class="mb-3">Cost controls</h6>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="DailyCostCapUsd" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input asp-for="DailyCostCapUsd" type="number" step="0.01" min="0" class="form-control" />
+                    </div>
+                    <span class="form-text text-muted">Hard daily cap. Runs will not start if this would be exceeded (0 = unlimited).</span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="CostCapConfirmThresholdUsd" />
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input asp-for="CostCapConfirmThresholdUsd" type="number" step="0.01" min="0" class="form-control" />
+                    </div>
+                    <span class="form-text text-muted">Show cost confirmation dialog when estimated run cost exceeds this value.</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div><!-- tab-content -->
+
+    <div class="mt-3">
+        <button type="submit" name="save" class="btn btn-primary">@T("Admin.Common.Save")</button>
+    </div>
+
+</div>
+</div>
+
+</form>
+
+<script type="application/json" id="aeocr-model-catalog">@Html.Raw(Model.LlmModelCatalogJson ?? "{}")</script>
+
+<script>
+    window.AeoCrConfigConfig = {
+        testPromptUrl: '@Url.Action("TestPrompt","AeoContentRefresherAdmin")',
+        previewPromptUrl: '@Url.Action("PreviewPrompt","AeoContentRefresherAdmin")',
+        scanSignalsUrl: '@Url.Action("GetScanSignals","AeoContentRefresherAdmin")',
+        saveScanSignalsUrl: '@Url.Action("SaveScanSignals","AeoContentRefresherAdmin")',
+        canConfigure: true
+    };
+</script>

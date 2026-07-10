@@ -1,0 +1,6 @@
+@{
+    var readOnly = ViewData["ReadOnly"] as bool? ?? (Model?.ReadOnly as bool?) ?? false;
+}
+<div id="aeocr-signals-rows" class="@(readOnly ? "aeocr-signals-readonly" : "")" data-readonly="@readOnly.ToString().ToLowerInvariant()">
+  <div class="aeocr-empty-state py-3"><span class="text-muted">Loading scan signals…</span></div>
+</div>

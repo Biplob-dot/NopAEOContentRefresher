@@ -1,0 +1,661 @@
+@model DashboardStatsModel
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Misc.AeoContentRefresher.Analytics");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-common.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-studio.css");
+}
+
+@Html.AntiForgeryToken()
+
+@* ── Page Header ────────────────────────────────────────────────────── *@
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        Analytics
+        <small>Content freshness insights</small>
+    </h1>
+    <div class="float-right d-flex gap-2 align-items-center aeocr-header-ctl">
+        <div class="aeocr-date-range-wrap">
+            <label for="analytics-date-from" class="aeocr-form-label small">From</label>
+            <input type="date" id="analytics-date-from" class="aeocr-input-sm" />
+            <span class="text-muted mx-1">to</span>
+            <input type="date" id="analytics-date-to" class="aeocr-input-sm" />
+        </div>
+
+        <div class="aeocr-header-divider"></div>
+
+        <button type="button" id="analytics-apply-filters" class="btn btn-sm btn-primary">
+            <i class="fas fa-filter me-1"></i> Apply
+        </button>
+
+        <button type="button" id="analytics-export" class="btn btn-sm btn-outline-secondary" title="Export CSV">
+            <i class="fas fa-download me-1"></i> Export
+        </button>
+
+        <button type="button" id="analytics-refresh" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-sync-alt"></i>
+        </button>
+    </div>
+</div>
+
+<section class="content">
+<div class="container-fluid aeocr-analytics-wrap">
+
+    @* ── Stats Overview Row ───────────────────────────────────────────── *@
+    <div class="aeocr-stats-grid mb-3">
+        @* Total Scans *@
+        <div class="aeocr-stat-card">
+            <div class="aeocr-stat-icon" style="background: rgba(124, 58, 237, 0.1); color: var(--score-seo);">
+                <i class="fas fa-search"></i>
+            </div>
+            <div class="aeocr-stat-content">
+                <div class="aeocr-stat-label">Total Scans</div>
+                <div class="aeocr-stat-value">@Model.TotalScans</div>
+            </div>
+        </div>
+
+        @* Flags Detected *@
+        <div class="aeocr-stat-card">
+            <div class="aeocr-stat-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--score-aeo);">
+                <i class="fas fa-flag"></i>
+            </div>
+            <div class="aeocr-stat-content">
+                <div class="aeocr-stat-label">Flags Detected</div>
+                <div class="aeocr-stat-value">@Model.TotalFlagsDetected</div>
+            </div>
+        </div>
+
+        @* Acceptance Rate *@
+        <div class="aeocr-stat-card">
+            <div class="aeocr-stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--score-brand);">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="aeocr-stat-content">
+                <div class="aeocr-stat-label">Acceptance Rate</div>
+                <div class="aeocr-stat-value">@($"{Model.AcceptanceRate:N1}%")</div>
+            </div>
+        </div>
+
+        @* Last Activity *@
+        <div class="aeocr-stat-card">
+            <div class="aeocr-stat-icon" style="background: rgba(37, 99, 235, 0.1); color: var(--score-readability);">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="aeocr-stat-content">
+                <div class="aeocr-stat-label">Last Activity</div>
+                <div class="aeocr-stat-value small">
+                    @Model.LastScanDate.ToString("MMM dd, yyyy")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ── Charts Row ───────────────────────────────────────────────────── *@
+    <div class="row g-3">
+        @* Category Breakdown Chart *@
+        <div class="col-12 col-lg-8">
+            <div class="aeocr-card h-100">
+                <div class="aeocr-card-header">
+                    <div class="aeocr-card-title-wrap">
+                        <i class="fas fa-chart-pie aeocr-card-icon me-2"></i>
+                        <span>Flags by Category</span>
+                    </div>
+                    <div class="aeocr-card-actions">
+                        <select id="analytics-category-limit" class="aeocr-select-sm">
+                            <option value="5">Top 5</option>
+                            <option value="8" selected>Top 8</option>
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="aeocr-card-body">
+                    <div class="aeocr-chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div id="category-legend" class="aeocr-legend-container mt-3"></div>
+                </div>
+            </div>
+        </div>
+
+        @* Provider Stats Chart *@
+        <div class="col-12 col-lg-4">
+            <div class="aeocr-card h-100">
+                <div class="aeocr-card-header">
+                    <div class="aeocr-card-title-wrap">
+                        <i class="fas fa-server aeocr-card-icon me-2"></i>
+                        <span>Provider Usage</span>
+                    </div>
+                </div>
+                <div class="aeocr-card-body">
+                    <div class="aeocr-chart-container">
+                        <canvas id="providerChart"></canvas>
+                    </div>
+                    <div class="aeocr-stats-footer mt-3">
+                        <div class="aeocr-info-item">
+                            <span class="aeocr-info-label">Avg per run</span>
+                            <span class="aeocr-info-value" id="provider-avg">—</span>
+                        </div>
+                        <div class="aeocr-info-item">
+                            <span class="aeocr-info-label">Total cost</span>
+                            <span class="aeocr-info-value" id="provider-cost">$—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Activity Trend Chart *@
+        <div class="col-12">
+            <div class="aeocr-card">
+                <div class="aeocr-card-header">
+                    <div class="aeocr-card-title-wrap">
+                        <i class="fas fa-chart-line aeocr-card-icon me-2"></i>
+                        <span>Activity Trend</span>
+                    </div>
+                    <div class="aeocr-card-actions">
+                        <select id="analytics-trend-range" class="aeocr-select-sm">
+                            <option value="7">Last 7 days</option>
+                            <option value="30" selected>Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                            <option value="180">Last 6 months</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="aeocr-card-body">
+                    <div class="aeocr-chart-container" style="height: 300px;">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</section>
+
+@* ── Scripts ─────────────────────────────────────────────────────────── *@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    // ── Config ──────────────────────────────────────────────────────────
+    var cfg = {
+        categoryUrl: '@Url.Action("GetCategoryBreakdown", "AeoContentRefresherAdmin")',
+        providerUrl: '@Url.Action("GetProviderStats", "AeoContentRefresherAdmin")',
+        trendUrl: '@Url.Action("GetTrend", "AeoContentRefresherAdmin")',
+        exportUrl: '@Url.Action("ExportAnalyticsCsv", "AeoContentRefresherAdmin")'
+    };
+
+    var charts = {
+        category: null,
+        provider: null,
+        trend: null
+    };
+
+    var dateFrom = '';
+    var dateTo = '';
+    var appliedRange = 30;
+
+    // ── Init ───────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', function () {
+        // Set default dates (last 30 days)
+        var today = new Date();
+        var thirtyDaysAgo = new Date(today);
+        thirtyDaysAgo.setDate(today.getDate() - 29);
+        dateTo = today.toISOString().split('T')[0];
+        dateFrom = thirtyDaysAgo.toISOString().split('T')[0];
+
+        document.getElementById('analytics-date-from').value = dateFrom;
+        document.getElementById('analytics-date-to').value = dateTo;
+
+        loadCategoryChart();
+        loadProviderChart();
+        loadTrendChart();
+
+        // Wire up events
+        wireEvents();
+    });
+
+    // ── Event Wiring ───────────────────────────────────────────────────
+    function wireEvents() {
+        var refreshBtn = document.getElementById('analytics-refresh');
+        if (refreshBtn) refreshBtn.addEventListener('click', function () {
+            this.classList.add('fa-spin');
+            loadAllCharts();
+            setTimeout(function () { refreshBtn.classList.remove('fa-spin'); }, 500);
+        });
+
+        var applyBtn = document.getElementById('analytics-apply-filters');
+        if (applyBtn) applyBtn.addEventListener('click', applyFilters);
+
+        var exportBtn = document.getElementById('analytics-export');
+        if (exportBtn) exportBtn.addEventListener('click', exportData);
+
+        var categoryLimit = document.getElementById('analytics-category-limit');
+        if (categoryLimit) categoryLimit.addEventListener('change', function () {
+            var val = this.value;
+            if (val === 'all') {
+                loadCategoryChart(null, null);
+            } else {
+                loadCategoryChart(parseInt(val, 10));
+            }
+        });
+
+        var trendRange = document.getElementById('analytics-trend-range');
+        if (trendRange) trendRange.addEventListener('change', function () {
+            appliedRange = parseInt(this.value, 10);
+            loadTrendChart();
+        });
+    }
+
+    // ── Filtering ───────────────────────────────────────────────────────
+    function applyFilters() {
+        dateFrom = document.getElementById('analytics-date-from').value;
+        dateTo = document.getElementById('analytics-date-to').value;
+
+        if (!dateFrom || !dateTo) {
+            showAeoCrToast('warning', 'Please select both start and end dates.');
+            return;
+        }
+
+        var d1 = new Date(dateFrom);
+        var d2 = new Date(dateTo);
+        if (d1 > d2) {
+            showAeoCrToast('warning', 'Start date must be before end date.');
+            return;
+        }
+
+        loadAllCharts();
+        showAeoCrToast('success', 'Filters applied.');
+    }
+
+    // ── Export ──────────────────────────────────────────────────────────
+    function exportData() {
+        var params = new URLSearchParams({
+            dateFrom: dateFrom,
+            dateTo: dateTo
+        });
+
+        window.open(cfg.exportUrl + '?' + params.toString(), '_blank');
+    }
+
+    // ── Chart Loading ───────────────────────────────────────────────────
+    function loadAllCharts() {
+        loadCategoryChart();
+        loadProviderChart();
+        loadTrendChart();
+    }
+
+    function loadCategoryChart(limit) {
+        fetch(cfg.categoryUrl)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                renderCategoryChart(data.Categories, limit);
+            })
+            .catch(function (error) {
+                console.error('Error loading category chart:', error);
+            });
+    }
+
+    function loadProviderChart() {
+        fetch(cfg.providerUrl)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                renderProviderChart(data.Providers);
+            })
+            .catch(function (error) {
+                console.error('Error loading provider chart:', error);
+            });
+    }
+
+    function loadTrendChart() {
+        fetch(cfg.trendUrl + '?fromDate=' + dateFrom + '&toDate=' + dateTo)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                renderTrendChart(data.Points);
+            })
+            .catch(function (error) {
+                console.error('Error loading trend chart:', error);
+            });
+    }
+
+    // ── Category Chart ───────────────────────────────────────────────────
+    function renderCategoryChart(categories, limit) {
+        var container = document.getElementById('categoryChart');
+        var legendContainer = document.getElementById('category-legend');
+
+        if (!container) return;
+
+        var data = Array.isArray(categories) ? categories : [];
+        if (limit) {
+            data = data.slice(0, limit);
+        }
+        if (!data.length) {
+            container.innerHTML = '<div class="aeocr-empty text-muted"><span class="aeocr-empty-icon">📊</span><p>No data available</p></div>';
+            if (legendContainer) legendContainer.innerHTML = '';
+            return;
+        }
+
+        var total = data.reduce(function (sum, c) { return sum + c.Count; }, 0);
+
+        var colors = [
+            '#7c3aed', '#0ea5e9', '#f59e0b', '#ef4444', '#10b981', '#ec4899',
+            '#6366f1', '#8b5cf6', '#14b8a6', '#f97316', '#84cc16', '#06b6d4'
+        ];
+
+        var ctx = container.getContext('2d');
+
+        if (charts.category) {
+            charts.category.destroy();
+        }
+
+        charts.category = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: data.map(function (c) { return c.Label; }),
+                datasets: [{
+                    data: data.map(function (c) { return c.Count; }),
+                    backgroundColor: colors.slice(0, data.length),
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 32, 44, 0.95)',
+                        titleFont: { size: 13, weight: 600 },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function (context) {
+                                var idx = context.dataIndex;
+                                var count = context.parsed;
+                                var percent = ((count / total) * 100).toFixed(1);
+                                return [context.label + ': ' + count, percent + '%'];
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Custom legend
+        var legendHtml = '<div class="aeocr-legend-list">';
+        data.forEach(function (c, i) {
+            var percent = ((c.Count / total) * 100).toFixed(1);
+            legendHtml += `
+                <div class="aeocr-legend-item">
+                    <span class="aeocr-legend-dot" style="background-color: ${colors[i % colors.length]}"></span>
+                    <span class="aeocr-legend-label">${c.Label}</span>
+                    <span class="aeocr-legend-value">${c.Count} (${percent}%)</span>
+                </div>
+            `;
+        });
+        legendHtml += '</div>';
+        if (legendContainer) legendContainer.innerHTML = legendHtml;
+    }
+
+    // ── Provider Chart ───────────────────────────────────────────────────
+    function renderProviderChart(providers) {
+        var container = document.getElementById('providerChart');
+
+        if (!container) return;
+
+        var data = Array.isArray(providers) ? providers : [];
+        if (!data.length) {
+            container.innerHTML = '<div class="aeocr-empty text-muted"><span class="aeocr-empty-icon">🔌</span><p>No provider data</p></div>';
+            document.getElementById('provider-avg').textContent = '—';
+            document.getElementById('provider-cost').textContent = '$—';
+            return;
+        }
+
+        var totalCost = data.reduce(function (sum, p) { return sum + (p.CostEstimate || 0); }, 0);
+        var totalRuns = data.reduce(function (sum, p) { return sum + (p.TotalRuns || 0); }, 0);
+        var avgPerRun = totalRuns > 0 ? (totalCost / totalRuns).toFixed(2) : '0.00';
+
+        document.getElementById('provider-avg').textContent = '$' + avgPerRun;
+        document.getElementById('provider-cost').textContent = '$' + (totalCost / 100).toFixed(2);
+
+        var ctx = container.getContext('2d');
+
+        if (charts.provider) {
+            charts.provider.destroy();
+        }
+
+        charts.provider = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.map(function (p) { return p.Provider; }),
+                datasets: [
+                    {
+                        label: 'Runs',
+                        data: data.map(function (p) { return p.TotalRuns; }),
+                        backgroundColor: 'rgba(124, 58, 237, 0.8)',
+                        borderRadius: 4,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Flags',
+                        data: data.map(function (p) { return p.TotalFlags; }),
+                        backgroundColor: 'rgba(245, 158, 11, 0.8)',
+                        borderRadius: 4,
+                        yAxisID: 'y1'
+                    },
+                    {
+                        label: 'Est. Cost ($)',
+                        data: data.map(function (p) { return p.CostEstimate / 100; }),
+                        type: 'line',
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        yAxisID: 'y2'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 15,
+                            font: { size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 32, 44, 0.95)',
+                        titleFont: { size: 13, weight: 600 },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        intersect: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Runs',
+                            font: { size: 10 }
+                        },
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Flags',
+                            font: { size: 10 }
+                        },
+                        grid: { display: false }
+                    },
+                    y2: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Est. Cost',
+                            font: { size: 10 }
+                        },
+                        grid: { display: false },
+                        ticks: {
+                            callback: function (val) { return '$' + val; }
+                        },
+                        offset: true
+                    }
+                }
+            }
+        });
+    }
+
+    // ── Trend Chart ─────────────────────────────────────────────────────
+    function renderTrendChart(points) {
+        var container = document.getElementById('trendChart');
+
+        if (!container) return;
+
+        var data = Array.isArray(points) ? points : [];
+        if (!data.length) {
+            container.innerHTML = '<div class="aeocr-empty text-muted"><span class="aeocr-empty-icon">📈</span><p>No trend data available</p></div>';
+            return;
+        }
+
+        var dates = data.map(function (p) { return p.Date; });
+        var newFlags = data.map(function (p) { return p.NewFlags; });
+        var accepted = data.map(function (p) { return p.Accepted; });
+        var rejected = data.map(function (p) { return p.Rejected; });
+        var published = data.map(function (p) { return p.Published; });
+
+        var ctx = container.getContext('2d');
+
+        if (charts.trend) {
+            charts.trend.destroy();
+        }
+
+        charts.trend = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [
+                    {
+                        label: 'New Flags',
+                        data: newFlags,
+                        borderColor: '#7c3aed',
+                        backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Accepted',
+                        data: accepted,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Rejected',
+                        data: rejected,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Published',
+                        data: published,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 15,
+                            font: { size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 32, 44, 0.95)',
+                        titleFont: { size: 13, weight: 600 },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            callback: function (val, idx) {
+                                var date = new Date(this.getLabelForValue(idx));
+                                if (appliedRange <= 7) {
+                                    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                                }
+                                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            callback: function (val) { return val; }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ── Util ───────────────────────────────────────────────────────────
+    function formatDate(dateStr) {
+        var d = new Date(dateStr);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+})();
+</script>

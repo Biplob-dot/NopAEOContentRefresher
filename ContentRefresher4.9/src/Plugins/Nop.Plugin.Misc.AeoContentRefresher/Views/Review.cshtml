@@ -1,0 +1,491 @@
+@model Nop.Plugin.Misc.AeoContentRefresher.Models.ReviewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Misc.AeoContentRefresher.Review");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-tokens.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-common.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-review.css");
+    NopHtml.AddCssFileParts("~/Plugins/Misc.AeoContentRefresher/Content/css/aeocr-studio.css");
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/common.js", excludeFromBundle: true);
+    NopHtml.AddScriptParts(ResourceLocation.Footer, "~/Plugins/Misc.AeoContentRefresher/Content/js/studio.js", excludeFromBundle: true);
+}
+
+@Html.AntiForgeryToken()
+
+<section class="content">
+<div class="container-fluid aeocr-root">
+<div class="aeocr-wrap aeocr-studio-wrap">
+
+<div class="aeocr-page-head">
+    <div>
+        <h1 class="aeocr-page-title">Content Studio</h1>
+        <div class="aeocr-page-sub">
+            Run #@Model.RunId · @Model.ContentTitle
+            @if (!string.IsNullOrEmpty(Model.ContentType))
+            {
+                <span class="aeocr-type-tag ms-1">@Model.ContentType</span>
+            }
+            &nbsp;<span class="aeocr-pill aeocr-pill--@Model.Status.ToLowerInvariant()">@Model.Status</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center aeocr-studio-ctl-row">
+        <a asp-controller="AeoContentRefresherAdmin" asp-action="Review" class="aeocr-btn aeocr-btn-sm" title="Back to review queue">
+            <i class="fas fa-list me-1"></i> Queue
+        </a>
+        <button type="button" id="studio-undo-btn" class="aeocr-btn aeocr-btn-sm" title="Undo last decision (U)" disabled>
+            <i class="fas fa-undo"></i>
+        </button>
+        <button type="button" id="studio-keys-btn" class="aeocr-btn aeocr-btn-sm" title="Keyboard shortcuts (?)">
+            <i class="fas fa-keyboard"></i>
+        </button>
+        @if (!string.IsNullOrEmpty(Model.AdminEditUrl) && Model.AdminEditUrl != "#")
+        {
+            <a href="@Model.AdminEditUrl" target="_blank" class="aeocr-btn aeocr-btn-sm" title="Edit in admin">
+                <i class="fas fa-external-link-alt"></i>
+            </a>
+        }
+        <button type="button" id="studio-publish-btn" class="aeocr-btn aeocr-btn-sm aeocr-btn-primary">
+            <i class="fas fa-cloud-upload-alt"></i> Publish
+        </button>
+    </div>
+</div>
+
+    @* ── Progress strip ── *@
+    <div class="aeocr-card aeocr-progress-strip" id="studio-progress-strip">
+        <span class="aeocr-pill"><strong><span id="strip-reviewed">0</span> / <span id="strip-total">@Model.FlagsCount</span></strong> reviewed</span>
+        <span class="aeocr-pill aeocr-pill--accepted"><span id="strip-accepted">@Model.AcceptedCount</span> accepted</span>
+        <span class="aeocr-pill aeocr-pill--rejected"><span id="strip-rejected">@Model.RejectedCount</span> rejected</span>
+        <span class="aeocr-pill aeocr-pill--pending"><span id="strip-pending">—</span> pending</span>
+        <div class="aeocr-progress-bar-wrap ms-2">
+            <div class="aeocr-progress-bar-fill" id="strip-bar" style="width:0%"></div>
+        </div>
+    </div>
+
+    <div class="aeocr-studio-layout">
+
+        @* ══ LEFT: Content editor ══ *@
+        <div class="aeocr-editor-col">
+
+            @* Toolbar row *@
+            <div class="aeocr-editor-toolbar">
+                <div class="aeocr-tabs aeocr-view-tabs" role="tablist" id="studio-view-tabs">
+                    <button type="button" class="aeocr-tab aeocr-view-tab is-active" data-pane="pane-diff" title="Inline diff">
+                        <i class="fas fa-code me-1"></i>Diff
+                    </button>
+                    <button type="button" class="aeocr-tab aeocr-view-tab" data-pane="pane-side" title="Side by side">
+                        <i class="fas fa-columns me-1"></i>Side
+                    </button>
+                    <button type="button" class="aeocr-tab aeocr-view-tab" data-pane="pane-original" title="Original">
+                        <i class="fas fa-file-alt me-1"></i>Original
+                    </button>
+                    <button type="button" class="aeocr-tab aeocr-view-tab" data-pane="pane-preview" title="Preview">
+                        <i class="fas fa-eye me-1"></i>Preview
+                    </button>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="small text-muted" id="studio-word-count"></span>
+                    <div class="btn-group">
+                        <button type="button" id="flag-accept-all" class="btn btn-xs btn-outline-success" title="Accept all flags">
+                            <i class="fas fa-check-double"></i> All
+                        </button>
+                        <button type="button" id="flag-reject-all" class="btn btn-xs btn-outline-danger" title="Reject all flags">
+                            <i class="fas fa-times"></i> All
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            @* Content panes *@
+            <div class="aeocr-card">
+                @* Diff pane (default) *@
+                <div class="aeocr-content-pane active" id="pane-diff">
+                    <div id="studio-diff-html" class="aeocr-diff-content">
+                        @if (!string.IsNullOrWhiteSpace(Model.DiffHtml))
+                        {
+                            @Html.Raw(Model.DiffHtml)
+                        }
+                        else
+                        {
+                            <div class="aeocr-empty">
+                                <span class="aeocr-empty-icon">📄</span>
+                                <p class="text-muted mb-0">No diff available. The run may still be processing.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                @* Side-by-side pane *@
+                <div class="aeocr-content-pane" id="pane-side">
+                    <div class="aeocr-side-layout">
+                        <div>
+                            <div class="aeocr-side-header">Original</div>
+                            <div id="studio-side-original" class="aeocr-side-pane"></div>
+                        </div>
+                        <div>
+                            <div class="aeocr-side-header">AI Suggestion</div>
+                            <div id="studio-side-suggested" class="aeocr-side-pane"></div>
+                        </div>
+                    </div>
+                </div>
+
+                @* Original pane *@
+                <div class="aeocr-content-pane" id="pane-original">
+                    <div class="aeocr-diff-content" id="studio-original-html">
+                        @Html.Raw(Model.OriginalBody)
+                    </div>
+                </div>
+
+                @* Preview pane (rendered HTML, no diff marks) *@
+                <div class="aeocr-content-pane" id="pane-preview">
+                    <div class="aeocr-diff-content" id="studio-preview-html">
+                        <div class="aeocr-empty text-muted">Select an AI variant to preview the result.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* ══ RIGHT: Studio sidebar ══ *@
+        <div class="aeocr-sidebar" id="studio-sidebar">
+
+            @* Sidebar nav tabs *@
+            <div class="aeocr-sidebar-tabs" role="tablist">
+                <button type="button" class="aeocr-sidebar-tab" data-tab="tab-flags">
+                    Flags <span class="tab-badge" id="tab-flags-badge">@Model.FlagsCount</span>
+                </button>
+                <button type="button" class="aeocr-sidebar-tab active" data-tab="tab-variants">
+                    AI Variants
+                </button>
+                <button type="button" class="aeocr-sidebar-tab" data-tab="tab-score">
+                    Score
+                </button>
+                <button type="button" class="aeocr-sidebar-tab" data-tab="tab-history">
+                    History
+                </button>
+            </div>
+
+            @* ── TAB: Flags ── *@
+            <div class="aeocr-sidebar-panel" id="tab-flags">
+                <div class="aeocr-card">
+                    <div class="aeocr-card-header">
+                        Flagged phrases
+                        <div class="d-flex gap-1">
+                            <button type="button" id="flag-accept-all-2" class="btn btn-xs btn-outline-success">✓ All</button>
+                            <button type="button" id="flag-reject-all-2" class="btn btn-xs btn-outline-danger">✗ All</button>
+                        </div>
+                    </div>
+                    <div id="studio-flag-list" class="aeocr-flag-list">
+                        <div class="aeocr-empty text-muted">
+                            <span class="aeocr-empty-icon">⏳</span>
+                            Loading flags…
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* ── TAB: AI Variants ── *@
+            <div class="aeocr-sidebar-panel active" id="tab-variants">
+                <div class="aeocr-card">
+                    <div class="aeocr-card-header">
+                        AI Variants
+                        <button type="button" id="studio-generate-btn" class="aeocr-btn aeocr-btn-sm aeocr-btn-primary">
+                            <i class="fas fa-magic"></i> Generate
+                        </button>
+                    </div>
+                    @* Writing settings — sent to AI on every Generate *@
+                    <div class="aeocr-gen-settings">
+                        <div class="aeocr-gen-setting">
+                            <label for="studio-tone" title="Writing voice: formal, casual, playful, etc."><i class="fas fa-microphone-alt"></i> Tone</label>
+                            <select id="studio-tone" class="aeocr-studio-select">
+                                @foreach (var item in Model.AvailableTones)
+                                {
+                                    if (item.Selected) { <option value="@item.Value" selected="selected">@item.Text</option> }
+                                    else { <option value="@item.Value">@item.Text</option> }
+                                }
+                            </select>
+                        </div>
+                        <div class="aeocr-gen-setting">
+                            <label for="studio-style" title="Structure: concise, detailed, bullet-driven, etc."><i class="fas fa-pen-nib"></i> Style</label>
+                            <select id="studio-style" class="aeocr-studio-select">
+                                @foreach (var item in Model.AvailableStyles)
+                                {
+                                    if (item.Selected) { <option value="@item.Value" selected="selected">@item.Text</option> }
+                                    else { <option value="@item.Value">@item.Text</option> }
+                                }
+                            </select>
+                        </div>
+                        <div class="aeocr-gen-setting">
+                            <label for="studio-level" title="Reading level affects vocabulary and sentence complexity"><i class="fas fa-book-open"></i> Level</label>
+                            <select id="studio-level" class="aeocr-studio-select">
+                                @foreach (var item in Model.AvailableReadingLevels)
+                                {
+                                    if (item.Selected) { <option value="@item.Value" selected="selected">@item.Text</option> }
+                                    else { <option value="@item.Value">@item.Text</option> }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="aeocr-variant-controls">
+                        <div class="aeocr-variant-type-chips" id="variant-type-chips">
+                            <label class="aeocr-variant-chip checked" data-type="seo" title="Search structure, topical coverage, headings, and keyword intent.">
+                                <input type="checkbox" value="seo" checked> SEO
+                            </label>
+                            <label class="aeocr-variant-chip checked" data-type="readability" title="Clearer flow, shorter paragraphs, active voice, and skimmable structure.">
+                                <input type="checkbox" value="readability" checked> Readability
+                            </label>
+                            <label class="aeocr-variant-chip checked" data-type="aeo" title="Direct answers, FAQs, definitions, and voice/AI search-friendly sections.">
+                                <input type="checkbox" value="aeo" checked> AEO
+                            </label>
+                            <label class="aeocr-variant-chip checked" data-type="conversion" title="Benefit-led copy, trust, objections, and honest calls to action.">
+                                <input type="checkbox" value="conversion" checked> Conversion
+                            </label>
+                            <label class="aeocr-variant-chip checked" data-type="brand" title="Brand voice, approved phrases, claim safety, and forbidden-word compliance.">
+                                <input type="checkbox" value="brand" checked> Brand
+                            </label>
+                        </div>
+                    </div>
+                    <div id="studio-variant-cards" class="aeocr-variant-cards">
+                        <div class="aeocr-empty text-muted">
+                            <span class="aeocr-empty-icon">✨</span>
+                            Click <strong>Generate</strong> to create optimized AI rewrites.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* ── TAB: Score ── *@
+            <div class="aeocr-sidebar-panel" id="tab-score">
+                <div class="aeocr-card">
+                    <div class="aeocr-overall-score">
+                        <div>
+                            <div class="aeocr-overall-number" id="score-overall-val">@Model.OriginalScore.Overall</div>
+                        </div>
+                        <div>
+                            <div class="aeocr-overall-label fw-semibold text-dark">Content Score</div>
+                            <div class="small text-muted" id="score-variant-label">Original</div>
+                        </div>
+                    </div>
+                    <div class="aeocr-score-grid">
+                        @{
+                            var dims = new[]
+                            {
+                                ("seo",         "SEO",         Model.OriginalScore.Seo),
+                                ("readability", "Readability", Model.OriginalScore.Readability),
+                                ("aeo",         "AEO",         Model.OriginalScore.Aeo),
+                                ("conversion",  "Conversion",  Model.OriginalScore.Conversion),
+                                ("brand",       "Brand",       Model.OriginalScore.Brand),
+                                ("overall",     "Overall",     Model.OriginalScore.Overall),
+                            };
+                            const double circumference = 2 * Math.PI * 30; // r=30
+                        }
+                        @foreach (var (dim, label, val) in dims)
+                        {
+                            var dashoffset = circumference * (1 - val / 100.0);
+                            <div class="aeocr-score-ring-wrap">
+                                <div class="aeocr-score-ring" data-dim="@dim" data-value="@val">
+                                    <svg viewBox="0 0 72 72" width="72" height="72">
+                                        <circle class="ring-bg" cx="36" cy="36" r="30"/>
+                                        <circle class="ring-fill @dim" cx="36" cy="36" r="30"
+                                                stroke-dasharray="@(circumference.ToString("F1"))"
+                                                stroke-dashoffset="@(dashoffset.ToString("F1"))"/>
+                                    </svg>
+                                    <div class="ring-value" id="score-@dim-val">@val</div>
+                                </div>
+                                <div class="aeocr-score-label">@label</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                @* Insights *@
+                <div class="aeocr-card">
+                    <div class="aeocr-card-header">
+                        Insights
+                        <button type="button" id="studio-refresh-insights" class="btn btn-xs btn-outline-secondary">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div id="studio-insights-list" class="aeocr-insights-list">
+                        <div class="aeocr-empty text-muted small">Loading insights…</div>
+                    </div>
+                </div>
+            </div>
+
+            @* ── TAB: History ── *@
+            <div class="aeocr-sidebar-panel" id="tab-history">
+                <div class="aeocr-card">
+                    <div class="aeocr-card-header">Version history</div>
+                    <div id="studio-history-list" class="aeocr-card-body">
+                        <div class="aeocr-empty text-muted">Loading history…</div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- sidebar -->
+
+    </div><!-- studio-layout -->
+
+
+    @* ── Publish / Flag modal ── *@
+    <div class="modal fade" id="studio-publish-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content aeocr-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Publish changes</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="pub-summary" class="aeocr-apply-summary mb-3"></div>
+                    <div class="mb-3">
+                        <label class="form-label">Commit message (optional)</label>
+                        <textarea class="form-control" id="pub-run-notes" rows="2"
+                                  placeholder="e.g. Removed 2022 year references, updated seasonal language"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="pub-add-note" checked>
+                                <label class="form-check-label" for="pub-add-note">Add updated note</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="pub-bump-date" checked>
+                                <label class="form-check-label" for="pub-bump-date">Bump content date</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="pub-confirm-btn">
+                        <i class="fas fa-cloud-upload-alt"></i> Publish now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ── Apply variant modal ── *@
+    <div class="modal fade" id="studio-apply-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content aeocr-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Apply AI variant</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="apply-summary" class="aeocr-apply-summary mb-3"></div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes (optional)</label>
+                        <input type="text" class="form-control" id="apply-notes" placeholder="e.g. Applied SEO variant for spring campaign">
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="apply-add-note" checked>
+                                <label class="form-check-label" for="apply-add-note">Add updated note</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="apply-bump-date" checked>
+                                <label class="form-check-label" for="apply-bump-date">Bump content date</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="apply-confirm-btn">
+                        <i class="fas fa-check"></i> Apply &amp; Publish
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ── Keyboard shortcuts modal ── *@
+    <div class="modal fade" id="studio-keys-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content aeocr-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Keyboard shortcuts</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="aeocr-table aeocr-table--compact">
+                        <tbody>
+                            <tr><td><kbd>J</kbd> / <kbd>↓</kbd></td><td>Next flag</td></tr>
+                            <tr><td><kbd>K</kbd> / <kbd>↑</kbd></td><td>Previous flag</td></tr>
+                            <tr><td><kbd>A</kbd></td><td>Accept current flag</td></tr>
+                            <tr><td><kbd>R</kbd></td><td>Reject current flag</td></tr>
+                            <tr><td><kbd>E</kbd></td><td>Edit suggestion</td></tr>
+                            <tr><td><kbd>U</kbd></td><td>Undo last decision</td></tr>
+                            <tr><td><kbd>G</kbd></td><td>Generate AI variants</td></tr>
+                            <tr><td><kbd>1-5</kbd></td><td>Select variant 1–5</td></tr>
+                            <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Open publish modal</td></tr>
+                            <tr><td><kbd>Esc</kbd></td><td>Close overlay / deselect</td></tr>
+                            <tr><td><kbd>?</kbd></td><td>Show this help</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ── Quick-edit floating toolbar ── *@
+    <div id="aeocr-quick-toolbar" class="aeocr-quick-toolbar" role="toolbar">
+        <button class="aeocr-quick-btn" data-action="rewrite">Rewrite</button>
+        <button class="aeocr-quick-btn" data-action="shorten">Shorten</button>
+        <button class="aeocr-quick-btn" data-action="expand">Expand</button>
+        <button class="aeocr-quick-btn" data-action="humanize">Humanize</button>
+        <button class="aeocr-quick-btn" data-action="improve_seo">SEO</button>
+        <button class="aeocr-quick-btn" data-action="improve_aeo">AEO</button>
+        <button class="aeocr-quick-btn primary" data-action="fix_grammar">Fix</button>
+    </div>
+
+</div>
+</div>
+</section>
+
+<script>
+window.AeoCrStudioConfig = {
+    runId:                 @Model.RunId,
+    status:                '@Model.Status',
+    flagsCount:            @Model.FlagsCount,
+    acceptedCount:         @Model.AcceptedCount,
+    rejectedCount:         @Model.RejectedCount,
+    originalBody:          @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.OriginalBody)),
+    contentType:           '@Model.ContentType',
+    entityId:              @Model.EntityId,
+    tone:                  '@Model.Tone',
+    stylePreset:           '@Model.StylePreset',
+    readingLevel:          '@Model.ReadingLevel',
+
+    // Original content score
+    originalScore: {
+        seo:         @Model.OriginalScore.Seo,
+        readability: @Model.OriginalScore.Readability,
+        aeo:         @Model.OriginalScore.Aeo,
+        conversion:  @Model.OriginalScore.Conversion,
+        brand:       @Model.OriginalScore.Brand,
+        overall:     @Model.OriginalScore.Overall
+    },
+
+    // Endpoint URLs
+    getRunUrl:             '@Url.Action("GetRun","AeoContentRefresherAdmin")',
+    updateFlagUrl:         '@Url.Action("UpdateFlag","AeoContentRefresherAdmin")',
+    publishUrl:            '@Url.Action("PublishRunWithNotes","AeoContentRefresherAdmin")',
+    regenerateUrl:         '@Url.Action("RegenerateFlag","AeoContentRefresherAdmin")',
+    variantsUrl:           '@Url.Action("GetVariants","AeoContentRefresherAdmin")',
+    selectVariantUrl:      '@Url.Action("SelectVariant","AeoContentRefresherAdmin")',
+    keepNoteUrl:           '@Url.Action("KeepWithNote","AeoContentRefresherAdmin")',
+    undoUrl:               '@Url.Action("UndoDecision","AeoContentRefresherAdmin")',
+    dashboardUrl:          '@Url.Action("Dashboard","AeoContentRefresherAdmin")',
+    generateVariantsUrl:   '@Url.Action("GenerateStudioVariants","AeoContentRefresherAdmin")',
+    scoreContentUrl:       '@Url.Action("ScoreContent","AeoContentRefresherAdmin")',
+    quickEditUrl:          '@Url.Action("StudioQuickEdit","AeoContentRefresherAdmin")',
+    applyVariantUrl:       '@Url.Action("ApplyStudioVariant","AeoContentRefresherAdmin")'
+};
+</script>
