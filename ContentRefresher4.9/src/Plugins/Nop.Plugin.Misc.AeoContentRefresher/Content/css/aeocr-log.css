@@ -8,6 +8,7 @@
   padding: 14px 18px;
   background: var(--aeocr-canvas);
   border-bottom: 1px solid var(--aeocr-border);
+  margin-bottom: 20px;
 }
 
 .aeocr-filter-label {
