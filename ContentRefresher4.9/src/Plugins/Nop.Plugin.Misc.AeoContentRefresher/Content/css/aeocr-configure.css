@@ -49,9 +49,32 @@
   overflow-y: auto;
 }
 
-.aeocr-prompt-nav .nav-link {
-  font-size: 12px;
-  padding: 4px 10px;
+.aeocr-prompt-nav {
+  display: inline-flex;
+  background: var(--aeocr-canvas);
+  border: 1px solid var(--aeocr-border);
+  border-radius: var(--aeocr-radius-sm);
+  padding: 2px;
+  gap: 1px;
+  width: fit-content;
+}
+
+.aeocr-prompt-nav .nav-link{
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 560;
+  border: 0;
+  background: transparent;
+  color: var(--aeocr-ink-2);
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: .12s ease;
+}
+.aeocr-prompt-nav .nav-link.active {
+  background: var(--aeocr-surface);
+  color: var(--aeocr-ink);
+  box-shadow: var(--aeocr-shadow);
 }
 
 .aeocr-prompt-editor {

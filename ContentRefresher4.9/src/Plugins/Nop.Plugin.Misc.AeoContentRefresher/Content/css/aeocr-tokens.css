@@ -59,13 +59,9 @@ section.content.aeocr-content {
   background: var(--aeocr-canvas);
 }
 
-.content-wrapper:has(.aeocr-root) {
-  background: var(--aeocr-canvas);
-}
-
 .aeocr-wrap {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 24px 0;
+  padding: 24px;
 }

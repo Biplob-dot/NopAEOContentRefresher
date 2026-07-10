@@ -13,7 +13,7 @@
 <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/AeoContentRefresher/Configure")" id="aeocr-configure-form">
 
 <div class="aeocr-root">
-<div class="aeocr-wrap">
+<div class="aeocr-wrap card">
 
     <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
@@ -180,25 +180,116 @@
                 </div>
             </div>
 
-            <nop-editor asp-for="ScanAllLanguages" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ScanAllLanguages" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="ScanAllLanguages" />
+                </div>
+            </div>
 
             <hr />
             <h6 class="mb-2">Content types</h6>
-            <nop-editor asp-for="EnableBlogPosts" />
-            <nop-editor asp-for="EnableNewsItems" />
-            <nop-editor asp-for="EnableTopics" />
-            <nop-editor asp-for="EnableProducts" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableBlogPosts" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableBlogPosts" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableNewsItems" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableNewsItems" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableTopics" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableTopics" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableProducts" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableProducts" />
+                </div>
+            </div>
 
             <hr />
             <h6 class="mb-2">Scanner categories</h6>
-            <nop-editor asp-for="EnablePastYear" />
-            <nop-editor asp-for="EnableExplicitDate" />
-            <nop-editor asp-for="EnableRelativeTime" />
-            <nop-editor asp-for="EnableFuture" />
-            <nop-editor asp-for="EnableNovelty" />
-            <nop-editor asp-for="EnableQuarterSeason" />
-            <nop-editor asp-for="EnableEvents" />
-            <nop-editor asp-for="EnableStatPhrases" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnablePastYear" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnablePastYear" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableExplicitDate" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableExplicitDate" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableRelativeTime" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableRelativeTime" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableFuture" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableFuture" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableNovelty" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableNovelty" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableQuarterSeason" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableQuarterSeason" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableEvents" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableEvents" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="EnableStatPhrases" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="EnableStatPhrases" />
+                </div>
+            </div>
 
             <hr />
 
@@ -400,8 +491,22 @@
         @* ── Tab 5: Publishing ── *@
         <div class="tab-pane fade p-4" id="tab-publishing" role="tabpanel">
 
-            <nop-editor asp-for="UpdateContentDate" />
-            <nop-editor asp-for="AddUpdatedNote" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="UpdateContentDate" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="UpdateContentDate" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AddUpdatedNote" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AddUpdatedNote" />
+                </div>
+            </div>
 
             <div class="form-group row mt-3">
                 <div class="col-md-3">
@@ -421,7 +526,14 @@
         @* ── Tab 6: Schedule ── *@
         <div class="tab-pane fade p-4" id="tab-schedule" role="tabpanel">
 
-            <nop-editor asp-for="ScheduleTaskEnabled" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ScheduleTaskEnabled" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="ScheduleTaskEnabled" />
+                </div>
+            </div>
 
             <div class="form-group row">
                 <div class="col-md-3">
@@ -455,7 +567,14 @@
                 </div>
             </div>
 
-            <nop-editor asp-for="SkipIfBudgetInsufficient" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="SkipIfBudgetInsufficient" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="SkipIfBudgetInsufficient" />
+                </div>
+            </div>
 
         </div>
 
